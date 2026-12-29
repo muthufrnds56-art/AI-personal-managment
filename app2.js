@@ -70,13 +70,254 @@ const isOverdue = t => t.due_date && !t.completed && t.due_date < today();
 const isDueToday = t => t.due_date === today();
 const applyTheme = c => { const[a,a2,cy,cy2]=THEMES[c]||THEMES.purple;const r=document.documentElement.style;r.setProperty('--a',a);r.setProperty('--a2',a2);r.setProperty('--cy',cy);r.setProperty('--cy2',cy2); };
 
-// ─── API ──────────────────────────────────────────────────────────
+// ─── API (FastAPI + seamless browser-mode fallback) ───────────────
+const IS_STATIC_HOST = window.location.hostname.endsWith('github.io');
+
+function _localTasks() {
+  let list = load('f_tasks', null);
+  if (!Array.isArray(list)) {
+    list = getDemoTasks();
+    save('f_tasks', list);
+  }
+  return list;
+}
+function _saveLocalTasks(list) { save('f_tasks', list); }
+
+function _localRLState() {
+  return load('f_rl_state', { steps: 0, epsilon: 0.85, q: {}, rewards: [] });
+}
+function _saveLocalRLState(st) { save('f_rl_state', st); }
+
+function _scoreTask(t, q={}) {
+  const priW = { high: 45, medium: 28, low: 14 };
+  let score = priW[t.priority] || 20;
+  if (t.due_date) {
+    const diff = Math.round((new Date(t.due_date + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
+    if (diff < 0) score += 35;
+    else if (diff === 0) score += 28;
+    else if (diff === 1) score += 16;
+    else if (diff <= 3) score += 8;
+  }
+  const key = `${t.category}:${t.priority}`;
+  score += Math.round((q[key] || 0) * 10);
+  if (t.pomodoros) score += Math.min(10, t.pomodoros * 2);
+  return Math.max(5, Math.min(99, score));
+}
+
+function _localStats(list) {
+  const done = list.filter(t => t.completed).length;
+  const total = list.length;
+  const xp = load('f_xp', list.filter(t => t.completed).reduce((s, t) => s + (t.xp_reward || 15), 0));
+  let level = 1;
+  for (let i = 1; i < LVL_XP.length; i++) {
+    if (xp >= LVL_XP[i]) level = i + 1;
+  }
+  return {
+    total,
+    completed: done,
+    pending: total - done,
+    urgent: list.filter(t => !t.completed && t.priority === 'high').length,
+    due_today: list.filter(t => !t.completed && t.due_date === today()).length,
+    xp,
+    level,
+    streak: Math.max(done > 0 ? 1 : 0, load('f_streak', done > 0 ? 1 : 0)),
+  };
+}
+
+function _detectCatPri(title, desc='') {
+  const txt = `${title} ${desc}`.toLowerCase();
+  let category = 'personal', priority = 'medium', reason = 'General personal task.';
+  if (/bill|pay|tax|bank|invoice|rent|salary|budget/.test(txt)) { category = 'finance'; priority = 'high'; reason = 'Detected financial deadline keywords.'; }
+  else if (/exam|study|read|book|course|learn|assignment|quiz|class/.test(txt)) { category = 'study'; reason = 'Detected learning/study keywords.'; }
+  else if (/gym|workout|run|walk|doctor|dentist|health|sleep|medicine|water/.test(txt)) { category = 'health'; reason = 'Detected health/fitness keywords.'; }
+  else if (/buy|shop|grocery|groceries|order|market|milk|eggs/.test(txt)) { category = 'shopping'; priority = 'low'; reason = 'Detected shopping keywords.'; }
+  else if (/report|meeting|project|client|email|deploy|code|bug|work|office|deadline|submit/.test(txt)) { category = 'work'; reason = 'Detected work/project keywords.'; }
+  if (/urgent|asap|today|deadline|immediately|overdue|critical|submit|pay/.test(txt)) { priority = 'high'; reason += ' Marked high priority for urgency.'; }
+  else if (/later|sometime|maybe|optional|read|browse/.test(txt)) { priority = 'low'; }
+  return { category, priority, reason };
+}
+
+function localApi(path, opts={}) {
+  const method = (opts.method || 'GET').toUpperCase();
+  const body = opts.body ? JSON.parse(opts.body) : {};
+  const cleanPath = path.split('?')[0];
+  const qs = new URLSearchParams(path.includes('?') ? path.split('?')[1] : '');
+
+  if (cleanPath === '/' && method === 'GET') {
+    return { status: 'ok', mode: 'browser' };
+  }
+
+  let list = _localTasks();
+  const rl = _localRLState();
+
+  if (cleanPath === '/tasks/' && method === 'GET') {
+    return list.map(t => ({ ...t, rl_score: _scoreTask(t, rl.q) }));
+  }
+  if (cleanPath === '/tasks/stats/overview' && method === 'GET') {
+    return _localStats(list);
+  }
+  if (cleanPath === '/tasks/' && method === 'POST') {
+    const xpMap = { high: 30, medium: 20, low: 10 };
+    const t = {
+      id: uid(),
+      completed: false,
+      pomodoros: 0,
+      tags: [],
+      recurrence: 'none',
+      description: '',
+      due_date: '',
+      due_time: '',
+      category: 'personal',
+      priority: 'medium',
+      ...body,
+      xp_reward: xpMap[body.priority || 'medium'] || 20,
+    };
+    t.rl_score = _scoreTask(t, rl.q);
+    list.unshift(t);
+    _saveLocalTasks(list);
+    return t;
+  }
+  const pomoMatch = cleanPath.match(/^\/tasks\/([^/]+)\/pomodoro$/);
+  if (pomoMatch && method === 'POST') {
+    const id = decodeURIComponent(pomoMatch[1]);
+    const idx = list.findIndex(t => t.id === id);
+    if (idx !== -1) {
+      list[idx].pomodoros = (list[idx].pomodoros || 0) + 1;
+      save('f_xp', load('f_xp', 0) + 15);
+      _saveLocalTasks(list);
+      return list[idx];
+    }
+    return null;
+  }
+  const taskMatch = cleanPath.match(/^\/tasks\/([^/]+)$/);
+  if (taskMatch) {
+    const id = decodeURIComponent(taskMatch[1]);
+    const idx = list.findIndex(t => t.id === id);
+    if (method === 'PUT' && idx !== -1) {
+      const wasDone = list[idx].completed;
+      list[idx] = { ...list[idx], ...body };
+      if (!wasDone && list[idx].completed) {
+        save('f_xp', load('f_xp', 0) + (list[idx].xp_reward || 20));
+        save('f_streak', Math.max(1, load('f_streak', 0)));
+      }
+      list[idx].rl_score = _scoreTask(list[idx], rl.q);
+      _saveLocalTasks(list);
+      return list[idx];
+    }
+    if (method === 'DELETE') {
+      list = list.filter(t => t.id !== id);
+      _saveLocalTasks(list);
+      return { ok: true };
+    }
+  }
+
+  if (cleanPath === '/rl/recommend' && method === 'GET') {
+    const limit = parseInt(qs.get('limit') || '3', 10);
+    const pending = list
+      .filter(t => !t.completed)
+      .map(t => ({ ...t, rl_score: _scoreTask(t, rl.q) }))
+      .sort((a, b) => b.rl_score - a.rl_score)
+      .slice(0, limit);
+    return { recommendations: pending };
+  }
+  if (cleanPath === '/rl/stats' && method === 'GET') {
+    const avg = rl.rewards.length ? (rl.rewards.reduce((a, b) => a + b, 0) / rl.rewards.length).toFixed(2) : 0;
+    return {
+      total_steps: rl.steps,
+      avg_reward: Number(avg),
+      learning_stage: rl.steps >= 15 ? 'Optimized' : rl.steps >= 5 ? 'Adapting' : 'Exploring',
+      agent_stats: { epsilon: rl.epsilon, states_explored: Object.keys(rl.q).length },
+    };
+  }
+  if (cleanPath === '/rl/feedback' && method === 'POST') {
+    const t = list.find(x => x.id === body.task_id);
+    if (t) {
+      const key = `${t.category}:${t.priority}`;
+      const reward = body.completed ? (body.was_recommended ? 2.0 : 1.0) : -0.5;
+      rl.q[key] = (rl.q[key] || 0) + 0.25 * (reward - (rl.q[key] || 0));
+      rl.steps += 1;
+      rl.epsilon = Math.max(0.1, Number((rl.epsilon * 0.94).toFixed(3)));
+      rl.rewards.push(reward);
+      _saveLocalRLState(rl);
+    }
+    return { ok: true };
+  }
+  if (cleanPath === '/rl/reset' && method === 'POST') {
+    _saveLocalRLState({ steps: 0, epsilon: 0.85, q: {}, rewards: [] });
+    return { ok: true };
+  }
+
+  const riskMatch = cleanPath.match(/^\/ml\/risk\/(.+)$/);
+  if (riskMatch && method === 'GET') {
+    const id = decodeURIComponent(riskMatch[1]);
+    const t = list.find(x => x.id === id);
+    if (!t) return null;
+    const pendingCount = list.filter(x => !x.completed).length;
+    let prob = t.priority === 'high' ? 62 : t.priority === 'medium' ? 40 : 22;
+    let reason = `Priority is ${t.priority} with ${pendingCount} pending tasks.`;
+    let tip = 'Start with a focused 25-minute Pomodoro session.';
+    if (t.due_date) {
+      const diff = Math.round((new Date(t.due_date + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
+      if (diff < 0) { prob += 28; reason = `Overdue by ${Math.abs(diff)} day(s) and still pending.`; tip = 'Tackle this immediately or reschedule realistically.'; }
+      else if (diff === 0) { prob += 18; reason = 'Due today with limited buffer remaining.'; tip = 'Block time today and break it into 2–3 quick steps.'; }
+      else if (diff === 1) { prob += 8; reason = 'Due tomorrow; best handled before deadlines stack.'; }
+    }
+    prob = Math.min(95, Math.max(10, prob + Math.min(10, pendingCount)));
+    const risk = prob >= 70 ? 'high' : prob >= 45 ? 'medium' : 'low';
+    return { risk, probability: prob, reason, tip };
+  }
+  if (cleanPath === '/ml/status' && method === 'GET') {
+    return { model: 'Completion Risk Scorer (Browser)', version: '2.0', training_samples: 1200 };
+  }
+
+  if (cleanPath === '/ai/stats' && method === 'GET') {
+    return { mode: 'Smart Local AI Mode', ai_powered: false, ai_configured: false, ai_status: 'local', total_calls: aiCalls() };
+  }
+  if (cleanPath === '/ai/categorize' && method === 'POST') {
+    return _detectCatPri(body.title || '', body.description || '');
+  }
+  if (cleanPath === '/ai/describe' && method === 'POST') {
+    const title = body.title || 'this task';
+    const cat = cap(body.category || 'personal');
+    return { description: `Action plan for "${title}" (${cat}): 1) Define the clear outcome. 2) Gather anything needed before starting. 3) Complete the main step in a focused block. 4) Review and mark done.` };
+  }
+  if (cleanPath === '/ai/suggest' && method === 'POST') {
+    const goal = (body.goal || 'your goal').trim();
+    const cat = body.category || _detectCatPri(goal).category;
+    const subtasks = [
+      { title: `Clarify scope & deadline for: ${goal}`, priority: 'high', category: cat, estimated_minutes: 15 },
+      { title: `Research references & requirements for ${goal}`, priority: 'medium', category: cat, estimated_minutes: 30 },
+      { title: `Create first working draft / milestone for ${goal}`, priority: 'high', category: cat, estimated_minutes: 45 },
+      { title: `Review, refine & finalize ${goal}`, priority: 'medium', category: cat, estimated_minutes: 25 },
+    ];
+    return { count: subtasks.length, subtasks };
+  }
+  if (cleanPath === '/ai/summary' && method === 'GET') {
+    const pend = list.filter(t => !t.completed);
+    const done = list.filter(t => t.completed);
+    const overdue = pend.filter(isOverdue);
+    const high = pend.filter(t => t.priority === 'high');
+    const top = high[0] || pend[0];
+    return {
+      summary: `You have completed ${done.length} of ${list.length} tasks (${pend.length} pending, ${overdue.length} overdue, ${high.length} high priority). ` +
+        (top ? `Recommended next focus: "${top.title}".` : 'All caught up — great work!'),
+    };
+  }
+  return null;
+}
+
 async function api(path, opts={}) {
+  if (IS_STATIC_HOST) {
+    return localApi(path, opts);
+  }
   try {
     const r = await fetch(API+path, { headers:{'Content-Type':'application/json'}, ...opts });
     if(!r.ok) throw new Error(r.status);
     return await r.json();
-  } catch(e) { console.warn('[API]',path,e.message); return null; }
+  } catch(e) {
+    console.warn('[API fallback->local]',path,e.message);
+    return localApi(path, opts);
+  }
 }
 const GET  = p       => api(p);
 const POST = (p,b)   => api(p,{method:'POST',body:JSON.stringify(b)});
@@ -750,7 +991,9 @@ function initSettings() {
 async function checkStatus() {
   const h=await GET('/');
   const dot=document.getElementById('sdotAPI'),lbl=document.getElementById('slblAPI');
-  if(h){dot.className='sdot on';lbl.textContent='Backend: Online ✅';}else{dot.className='sdot off';lbl.textContent='Backend: Offline (local mode)';}
+  if(h&&h.mode==='browser'){dot.className='sdot on';lbl.textContent='Live: Browser Mode (Synced Locally) ✅';}
+  else if(h){dot.className='sdot on';lbl.textContent='Backend: Online ✅';}
+  else{dot.className='sdot off';lbl.textContent='Backend: Offline (local mode)';}
   const ai=await GET('/ai/stats');
   const adot=document.getElementById('sdotAI'),albl=document.getElementById('slblAI');
   if(ai){adot.className=`sdot ${ai.ai_powered?'on':'ai'}`;albl.textContent=ai.ai_powered?'AI: Gemini Connected 🤖':'AI: Smart Mock Mode ⚡';}
