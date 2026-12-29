@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: focus-ai-task-manager
+    runtime: docker
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////data/focus.db
+      - key: GEMINI_API_KEY
+        sync: false
