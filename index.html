@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+<title>FOCUS — AI Task Manager v2.0</title>
+<meta name="description" content="AI-powered task manager with Reinforcement Learning, Gemini AI, Pomodoro, Habits, Notes & Cloud"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css?v=2.1"/>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash" class="splash">
+  <div class="splash-content">
+    <div class="splash-logo-wrap">
+      <svg class="splash-svg" viewBox="0 0 60 60"><defs><linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><circle cx="30" cy="30" r="28" fill="url(#lg1)"/><path d="M18 30l8 8 16-17" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    </div>
+    <h1 class="splash-title">FOCUS</h1>
+    <p class="splash-ver">v2.0 — AI · RL · Cloud · Python</p>
+    <div class="splash-chips">
+      <span>🤖 Gemini AI</span><span>🧠 Q-Learning RL</span><span>📈 Random Forest ML</span><span>🐍 FastAPI</span><span>☁️ Cloud</span><span>🍅 Pomodoro</span><span>🎮 Gamification</span>
+    </div>
+  </div>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+</div>
+
+<!-- APP -->
+<div id="app" class="app hidden">
+
+  <!-- HEADER -->
+  <header class="header" id="header">
+    <div class="header-left">
+      <div class="avatar" id="avatarEl">M</div>
+      <div>
+        <div class="greet" id="greetEl">Good Morning! 👋</div>
+        <div class="subgreet" id="dateEl"></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="xp-pill" id="xpPill"><span>⚡</span><span id="xpNum">0</span>XP</div>
+      <button class="hbtn" id="searchBtn" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></button>
+      <button class="hbtn notif" id="notifBtn" title="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="nbadge hidden" id="nbadge">0</span></button>
+    </div>
+  </header>
+
+  <!-- SEARCH BAR -->
+  <div id="searchBar" class="search-wrap hidden">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="searchIn" type="text" placeholder="Search tasks, notes, habits..." autocomplete="off"/>
+      <button id="searchClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+  </div>
+
+  <!-- LEVEL BAR -->
+  <div class="lvl-bar">
+    <div class="lvl-left"><span class="lvl-badge" id="lvlBadge">Lv.1</span><span class="lvl-name" id="lvlName">Beginner</span></div>
+    <div class="lvl-track"><div class="lvl-fill" id="lvlFill"></div></div>
+    <span class="lvl-xp" id="lvlXp">0/100 XP</span>
+  </div>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ═══ HOME ═══ -->
+    <div class="view active" id="v-home">
+
+      <!-- Progress Card -->
+      <div class="prog-card">
+        <div class="prog-left">
+          <div class="prog-title">Today's Progress</div>
+          <div class="prog-sub" id="progSub">Let's get started! ✨</div>
+          <div class="prog-nums"><span id="cDone">0</span>/<span id="cTotal">0</span> <span style="font-size:.8rem;opacity:.8">tasks done</span></div>
+        </div>
+        <div class="prog-ring">
+          <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="8"/><circle id="progCircle" cx="40" cy="40" r="34" fill="none" stroke="url(#rg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" transform="rotate(-90 40 40)"/><defs><linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs></svg>
+          <span class="prog-pct" id="progPct">0%</span>
+        </div>
+      </div>
+
+      <!-- Mini Stats -->
+      <div class="mini-stats">
+        <div class="mstat red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg><span id="cUrgent">0</span><small>Urgent</small></div>
+        <div class="mstat blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span id="cToday">0</span><small>Due Today</small></div>
+        <div class="mstat green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span id="cDoneS">0</span><small>Completed</small></div>
+        <div class="mstat purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span id="cPomo">0</span><small>Pomodoros</small></div>
+      </div>
+
+      <!-- RL Recommendation Band -->
+      <div class="rl-band" id="rlBand">
+        <div class="rl-band-top">
+          <div class="rl-band-label"><span class="rl-dot"></span>🧠 RL Smart Picks — What to do NOW</div>
+          <button class="rl-refresh" id="rlRefresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+        </div>
+        <div class="rl-picks" id="rlPicks"><div class="rl-ph">Loading RL recommendations...</div></div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="ftabs">
+        <button class="ftab active" data-f="all">All</button>
+        <button class="ftab" data-f="today">Today</button>
+        <button class="ftab" data-f="upcoming">Upcoming</button>
+        <button class="ftab" data-f="overdue">Overdue</button>
+        <button class="ftab" data-f="done">Done</button>
+      </div>
+
+      <!-- Category Scroll -->
+      <div class="cscroll">
+        <button class="cchip active" data-c="all">🌟 All</button>
+        <button class="cchip" data-c="work">💼 Work</button>
+        <button class="cchip" data-c="personal">🏠 Personal</button>
+        <button class="cchip" data-c="health">💪 Health</button>
+        <button class="cchip" data-c="shopping">🛒 Shopping</button>
+        <button class="cchip" data-c="study">📚 Study</button>
+        <button class="cchip" data-c="finance">💰 Finance</button>
+      </div>
+
+      <!-- Task List -->
+      <div id="taskList" class="tlist"></div>
+    </div>
+
+    <!-- ═══ AI FEATURES ═══ -->
+    <div class="view" id="v-ai">
+      <h2 class="vtitle">🤖 AI Features</h2>
+
+      <div class="ai-status-card" id="aiStatusCard">
+        <div class="ai-status-icon">🤖</div>
+        <div class="ai-status-info">
+          <div class="ai-status-title" id="aiStatusTitle">Gemini AI</div>
+          <div class="ai-status-sub" id="aiStatusSub">Checking connection...</div>
+        </div>
+        <div class="ai-status-badge" id="aiCallsBadge">0 calls</div>
+      </div>
+
+      <div class="ai-card">
+        <div class="ai-card-head"><span class="ai-emoji">📈</span><div><b>Advanced ML Risk Predictor</b><p>Random Forest estimates task completion risk from urgency, workload, and completion history.</p></div></div>
+        <div class="ai-out" id="mlModelStatus">Loading model status...</div>
+      </div>
+
+      <!-- Feature 1: Daily Summary -->
+      <div class="ai-card">
+        <div class="ai-card-head"><span class="ai-emoji">📋</span><div><b>Daily AI Summary</b><p>Personalized productivity briefing</p></div><button class="abtn" id="btnSummary">Generate</button></div>
+        <div class="ai-out hidden" id="outSummary"></div>
+      </div>
+
+      <!-- Feature 2: Task Suggester -->
+      <div class="ai-card">
+        <div class="ai-card-head"><span class="ai-emoji">💡</span><div><b>AI Task Suggester</b><p>Break any goal into sub-tasks</p></div></div>
+        <div class="ai-row"><input class="ainput" id="inGoal" placeholder="e.g. Build a fitness routine..."/><select class="aisel" id="selGoalCat"><option value="work">💼 Work</option><option value="personal">🏠 Personal</option><option value="health">💪 Health</option><option value="study">📚 Study</option><option value="finance">💰 Finance</option></select></div>
+        <button class="abtn wide" id="btnSuggest">🧠 Generate Sub-Tasks</button>
+        <div class="ai-out hidden" id="outSuggest"></div>
+      </div>
+
+      <!-- Feature 3: Auto-Categorize -->
+      <div class="ai-card">
+        <div class="ai-card-head"><span class="ai-emoji">🏷️</span><div><b>Smart Auto-Categorize</b><p>AI detects category & priority</p></div></div>
+        <input class="ainput" id="inCatTitle" placeholder="Enter task title..." style="margin-bottom:10px"/>
+        <button class="abtn wide" id="btnCategorize">✨ Auto-Detect</button>
+        <div class="ai-out hidden" id="outCategorize"></div>
+      </div>
+
+      <!-- Feature 4: Description Writer -->
+      <div class="ai-card">
+        <div class="ai-card-head"><span class="ai-emoji">✍️</span><div><b>AI Description Writer</b><p>Auto-write detailed task notes</p></div></div>
+        <div class="ai-row"><input class="ainput" id="inDescTitle" placeholder="Enter task title..."/><select class="aisel" id="selDescCat"><option value="work">💼</option><option value="personal">🏠</option><option value="health">💪</option><option value="study">📚</option></select></div>
+        <button class="abtn wide" id="btnDescribe">📝 Write Description</button>
+        <div class="ai-out hidden" id="outDescribe"></div>
+      </div>
+
+      <!-- Feature 5: AI Productivity Coach -->
+      <div class="ai-card">
+        <div class="ai-card-head"><span class="ai-emoji">🎯</span><div><b>AI Productivity Coach</b><p>Get personalized tips based on your tasks</p></div><button class="abtn" id="btnCoach">Ask AI</button></div>
+        <div class="ai-out hidden" id="outCoach"></div>
+      </div>
+    </div>
+
+    <!-- ═══ RL AGENT ═══ -->
+    <div class="view" id="v-rl">
+      <h2 class="vtitle">🧠 Reinforcement Learning</h2>
+
+      <div class="rl-explain-card">
+        <div class="rl-explain-title">Q-Learning Agent</div>
+        <div class="rl-explain-body">The agent observes task priority, category, time-of-day & urgency as its <b>state</b>. It takes <b>actions</b> (recommend/defer) and receives <b>rewards</b> (+20 for completed, -5 for skipped). Over time ε decreases and the agent exploits its learned Q-table policy.</div>
+        <div class="rl-formula">Q(s,a) ← Q(s,a) + α[r + γ·max Q(s',a') - Q(s,a)]</div>
+      </div>
+
+      <div class="rl-stats-grid" id="rlStatsGrid">
+        <div class="rl-stat-box"><span id="rs1">0</span><small>Steps</small></div>
+        <div class="rl-stat-box"><span id="rs2">0.9</span><small>Epsilon ε</small></div>
+        <div class="rl-stat-box"><span id="rs3">0</span><small>States Seen</small></div>
+        <div class="rl-stat-box"><span id="rs4">0</span><small>Avg Reward</small></div>
+      </div>
+      <div class="rl-stage-row"><span class="rl-stage-label">Learning Stage:</span><span class="rl-stage" id="rlStage">Exploring 🔍</span></div>
+
+      <div class="section-head">🎯 Top Recommended Tasks</div>
+      <div id="rlTaskList" class="tlist"></div>
+
+      <div class="rl-actions">
+        <button class="btn-outline" id="btnRLRefreshView">↻ Refresh</button>
+        <button class="btn-danger-sm" id="btnRLReset">🔄 Reset Agent</button>
+      </div>
+    </div>
+
+    <!-- ═══ POMODORO ═══ -->
+    <div class="view" id="v-pomo">
+      <h2 class="vtitle">🍅 Pomodoro Timer</h2>
+
+      <div class="pomo-card">
+        <div class="pomo-tabs">
+          <button class="ptab active" data-m="work" data-s="1500">Focus 25m</button>
+          <button class="ptab" data-m="short" data-s="300">Break 5m</button>
+          <button class="ptab" data-m="long" data-s="900">Long 15m</button>
+        </div>
+        <div class="pomo-ring-wrap">
+          <svg class="pomo-svg" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12"/><circle id="pomoRing" cx="100" cy="100" r="88" fill="none" stroke="url(#pg2)" stroke-width="12" stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="0" transform="rotate(-90 100 100)"/><defs><linearGradient id="pg2" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs></svg>
+          <div class="pomo-center">
+            <div class="pomo-time" id="pomoTime">25:00</div>
+            <div class="pomo-label" id="pomoLabel">Focus Time</div>
+          </div>
+        </div>
+        <div class="pomo-btns">
+          <button class="pbtn sec" id="pomoReset">↺</button>
+          <button class="pbtn pri" id="pomoStart">▶</button>
+          <button class="pbtn sec" id="pomoSkip">⏭</button>
+        </div>
+        <div class="pomo-link">
+          <label>Focusing on:</label>
+          <select id="pomoTask"><option value="">— select task —</option></select>
+        </div>
+        <div class="pomo-count">🍅 Sessions today: <b id="pomoCount">0</b></div>
+      </div>
+
+      <!-- Pomodoro History -->
+      <div class="section-head">📜 Session History</div>
+      <div id="pomoHistory" class="pomo-hist"></div>
+    </div>
+
+    <!-- ═══ HABITS ═══ -->
+    <div class="view" id="v-habits">
+      <h2 class="vtitle">📆 Habit Tracker</h2>
+      <div class="habit-top">
+        <button class="abtn" id="addHabitBtn">+ Add Habit</button>
+      </div>
+      <div id="habitList" class="habit-list"></div>
+      <div class="section-head" style="margin-top:20px">📊 Habit Heatmap (Last 7 Days)</div>
+      <div id="habitHeatmap" class="habit-heatmap"></div>
+    </div>
+
+    <!-- ═══ NOTES ═══ -->
+    <div class="view" id="v-notes">
+      <h2 class="vtitle">📝 Quick Notes</h2>
+      <button class="abtn wide" id="addNoteBtn" style="margin-bottom:14px">+ New Note</button>
+      <div id="notesList" class="notes-grid"></div>
+    </div>
+
+    <!-- ═══ ANALYTICS ═══ -->
+    <div class="view" id="v-stats">
+      <h2 class="vtitle">📊 Analytics</h2>
+      <div class="stat-grid4">
+        <div class="sg-card"><span id="ag1">0</span><small>Total</small></div>
+        <div class="sg-card"><span id="ag2">0</span><small>Done</small></div>
+        <div class="sg-card"><span id="ag3">0</span><small>Pending</small></div>
+        <div class="sg-card accent"><span id="ag4">0%</span><small>Rate</small></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">Priority Breakdown</div>
+        <div class="pbar-row"><span>🔴 High</span><div class="pbar-track"><div class="pbar hi" id="ph"></div></div><span id="pv-h">0</span></div>
+        <div class="pbar-row"><span>🟡 Medium</span><div class="pbar-track"><div class="pbar med" id="pm"></div></div><span id="pv-m">0</span></div>
+        <div class="pbar-row"><span>🟢 Low</span><div class="pbar-track"><div class="pbar lo" id="pl"></div></div><span id="pv-l">0</span></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">Category Distribution</div>
+        <div id="catChart" class="cat-chart"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">Weekly Completion</div>
+        <div id="weekChart" class="week-chart"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">🏆 Achievements & Badges</div>
+        <div id="badgeGrid" class="badge-grid"></div>
+      </div>
+    </div>
+
+    <!-- ═══ PROFILE ═══ -->
+    <div class="view" id="v-profile">
+      <div class="profile-hero">
+        <div class="ph-avatar">M</div>
+        <div class="ph-name">My FOCUS</div>
+        <div class="ph-sub">AI-Powered Productivity</div>
+        <div class="ph-badges">
+          <span>🏆 Lv.<span id="pLv">1</span></span>
+          <span>⚡<span id="pXP">0</span> XP</span>
+          <span>🔥<span id="pStreak">0</span>d</span>
+          <span>🍅<span id="pPomo">0</span></span>
+          <span>✅<span id="pDone">0</span> done</span>
+        </div>
+      </div>
+
+      <!-- Tech Stack -->
+      <div class="pcard">
+        <div class="pcard-title">🛠️ Technology Stack</div>
+        <div class="tech-grid">
+          <div class="tech-item"><span>🤖</span><b>Gemini AI</b><small>Gen AI</small></div>
+          <div class="tech-item"><span>🧠</span><b>Q-Learning</b><small>RL Agent</small></div>
+          <div class="tech-item"><span>🐍</span><b>FastAPI</b><small>Python</small></div>
+          <div class="tech-item"><span>🗄️</span><b>SQLite</b><small>Database</small></div>
+          <div class="tech-item"><span>☁️</span><b>Render</b><small>Cloud</small></div>
+          <div class="tech-item"><span>📊</span><b>SQLAlchemy</b><small>ORM</small></div>
+        </div>
+      </div>
+
+      <!-- API Status -->
+      <div class="pcard">
+        <div class="pcard-title">🌐 System Status</div>
+        <div class="status-row"><div class="sdot" id="sdotAPI"></div><span id="slblAPI">Backend: checking...</span><span class="surl">:8000</span></div>
+        <div class="status-row"><div class="sdot" id="sdotAI"></div><span id="slblAI">AI: checking...</span></div>
+        <div class="status-row"><div class="sdot" id="sdotRL"></div><span id="slblRL">RL Agent: checking...</span></div>
+      </div>
+
+      <!-- Settings -->
+      <div class="pcard">
+        <div class="pcard-title">⚙️ Settings</div>
+        <div class="set-row"><span>🎨 Theme</span>
+          <div class="color-row" id="colorRow">
+            <button class="cdot active" data-t="purple" style="background:#7c3aed"></button>
+            <button class="cdot" data-t="blue"   style="background:#2563eb"></button>
+            <button class="cdot" data-t="pink"   style="background:#db2777"></button>
+            <button class="cdot" data-t="emerald"style="background:#059669"></button>
+            <button class="cdot" data-t="orange" style="background:#ea580c"></button>
+            <button class="cdot" data-t="rose"   style="background:#e11d48"></button>
+          </div>
+        </div>
+        <div class="set-row"><span>🌙 Dark Mode</span><label class="tog"><input type="checkbox" id="togDark" checked/><span class="tog-sl"></span></label></div>
+        <div class="set-row"><span>🔔 Notifications</span><label class="tog"><input type="checkbox" id="togNotif"/><span class="tog-sl"></span></label></div>
+        <div class="set-row"><span>📊 Show RL Banner</span><label class="tog"><input type="checkbox" id="togRL" checked/><span class="tog-sl"></span></label></div>
+      </div>
+
+      <div class="pcard">
+        <div class="pcard-title">📦 Data</div>
+        <button class="pact-btn" id="btnExport">📤 Export Tasks (JSON)</button>
+        <button class="pact-btn" id="btnImport">📥 Import Tasks</button>
+        <button class="pact-btn danger" id="btnClearAll">🗑️ Clear All Data</button>
+      </div>
+
+      <div class="app-footer">FOCUS v2.0 · Gen AI + RL + Cloud + Python<br/>FastAPI · SQLite · Gemini · Q-Learning</div>
+    </div>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bnav">
+    <button class="nv active" data-v="v-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></button>
+    <button class="nv" data-v="v-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 014 4v1h1a3 3 0 013 3v7a3 3 0 01-3 3H7a3 3 0 01-3-3V10a3 3 0 013-3h1V6a4 4 0 014-4z"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg><span>AI</span></button>
+    <button class="nv" data-v="v-habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg><span>Habits</span></button>
+    <button class="nv fab-btn" id="fabBtn"><div class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div></button>
+    <button class="nv" data-v="v-pomo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Timer</span></button>
+    <button class="nv" data-v="v-notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Notes</span></button>
+    <button class="nv" data-v="v-stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Stats</span></button>
+  </nav>
+</div>
+
+<!-- TASK MODAL -->
+<div class="overlay hidden" id="modalTask">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="modalTaskTitle">New Task</h3><button class="mclose" id="modalTaskClose">✕</button></div>
+    <div class="modal-body">
+      <div class="fg"><label>Title *</label>
+        <div class="input-row"><input id="inTitle" type="text" placeholder="What needs to be done?" maxlength="80"/><button class="ai-mini" id="btnAiDetect" title="AI detect">🤖</button></div>
+      </div>
+      <div class="fg"><label>Description</label>
+        <div class="input-row"><textarea id="inDesc" rows="2" placeholder="Add details..." maxlength="300"></textarea><button class="ai-mini" id="btnAiDesc" title="AI write">✍️</button></div>
+      </div>
+      <div class="fg"><label>Priority</label>
+        <div class="pri-row">
+          <button class="prib" data-p="high">🔴 High</button>
+          <button class="prib active" data-p="medium">🟡 Medium</button>
+          <button class="prib" data-p="low">🟢 Low</button>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fg half"><label>Category</label><select id="inCat"><option value="work">💼 Work</option><option value="personal">🏠 Personal</option><option value="health">💪 Health</option><option value="shopping">🛒 Shopping</option><option value="study">📚 Study</option><option value="finance">💰 Finance</option></select></div>
+        <div class="fg half"><label>Due Date</label><input type="date" id="inDate"/></div>
+      </div>
+      <div class="frow">
+        <div class="fg half"><label>Time</label><input type="time" id="inTime"/></div>
+        <div class="fg half"><label>Reminder</label><select id="inRemind"><option value="none">None</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></div>
+      </div>
+      <div class="fg"><label>Tags (comma separated)</label><input id="inTags" type="text" placeholder="work, urgent, q4..."/></div>
+      <div class="fg"><label>Recurrence</label>
+        <select id="inRecur"><option value="none">No repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn-sec" id="modalTaskCancel">Cancel</button>
+      <button class="btn-pri" id="modalTaskSave">💾 Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="overlay hidden" id="modalDetail">
+  <div class="modal">
+    <div class="modal-hd"><div class="detail-pbadge" id="detBadge"></div><button class="mclose" id="detClose">✕</button></div>
+    <div class="modal-body">
+      <h3 id="detTitle" class="det-title"></h3>
+      <p id="detDesc" class="det-desc"></p>
+      <div class="det-meta">
+        <div class="det-row"><span>📂</span><span id="detCat"></span></div>
+        <div class="det-row"><span>📅</span><span id="detDue"></span></div>
+        <div class="det-row"><span>⚡</span><span id="detXP"></span></div>
+        <div class="det-row"><span>🧠</span><span id="detRL"></span></div>
+        <div class="det-row"><span>🍅</span><span id="detPomo"></span></div>
+        <div class="det-row"><span>🔁</span><span id="detRecur"></span></div>
+      </div>
+      <div class="risk-box hidden" id="riskBox">
+        <div class="risk-hd"><span>📈 ML Risk Prediction</span><span class="risk-badge" id="riskBadge"></span></div>
+        <p id="riskReason"></p><p id="riskTip" class="risk-tip"></p>
+      </div>
+      <div class="det-status" id="detStatus"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn-danger-sm" id="detDel">🗑️</button>
+      <button class="btn-sec" id="detEdit">✏️ Edit</button>
+      <button class="btn-pri" id="detToggle"></button>
+    </div>
+  </div>
+</div>
+
+<!-- HABIT MODAL -->
+<div class="overlay hidden" id="modalHabit">
+  <div class="modal">
+    <div class="modal-hd"><h3>New Habit</h3><button class="mclose" id="habitClose">✕</button></div>
+    <div class="modal-body">
+      <div class="fg"><label>Habit Name</label><input id="hName" type="text" placeholder="e.g. Morning workout"/></div>
+      <div class="fg"><label>Icon</label><div class="icon-pick" id="iconPick">
+        <button class="ipick active" data-i="💪">💪</button><button class="ipick" data-i="📚">📚</button>
+        <button class="ipick" data-i="💧">💧</button><button class="ipick" data-i="🧘">🧘</button>
+        <button class="ipick" data-i="🏃">🏃</button><button class="ipick" data-i="✍️">✍️</button>
+        <button class="ipick" data-i="🛌">🛌</button><button class="ipick" data-i="🥗">🥗</button>
+        <button class="ipick" data-i="🎯">🎯</button><button class="ipick" data-i="💰">💰</button>
+      </div></div>
+      <div class="fg"><label>Target (days/week)</label>
+        <div class="pri-row">
+          <button class="prib" data-days="3">3/week</button>
+          <button class="prib active" data-days="5">5/week</button>
+          <button class="prib" data-days="7">Daily</button>
+        </div>
+      </div>
+      <div class="fg"><label>Color</label>
+        <div class="color-row">
+          <button class="cdot active" data-hc="#7c3aed" style="background:#7c3aed"></button>
+          <button class="cdot" data-hc="#06b6d4" style="background:#06b6d4"></button>
+          <button class="cdot" data-hc="#10b981" style="background:#10b981"></button>
+          <button class="cdot" data-hc="#f59e0b" style="background:#f59e0b"></button>
+          <button class="cdot" data-hc="#ef4444" style="background:#ef4444"></button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn-sec" id="habitCancel">Cancel</button>
+      <button class="btn-pri" id="habitSave">Create Habit</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTE MODAL -->
+<div class="overlay hidden" id="modalNote">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="noteMTitle">New Note</h3><button class="mclose" id="noteClose">✕</button></div>
+    <div class="modal-body">
+      <div class="fg"><label>Title</label><input id="nTitle" type="text" placeholder="Note title..."/></div>
+      <div class="fg"><label>Content</label><textarea id="nContent" rows="6" placeholder="Write your note here..."></textarea></div>
+      <div class="fg"><label>Color</label>
+        <div class="color-row">
+          <button class="cdot active" data-nc="default" style="background:var(--surface2)"></button>
+          <button class="cdot" data-nc="purple" style="background:rgba(124,58,237,0.3)"></button>
+          <button class="cdot" data-nc="cyan" style="background:rgba(6,182,212,0.3)"></button>
+          <button class="cdot" data-nc="green" style="background:rgba(16,185,129,0.3)"></button>
+          <button class="cdot" data-nc="yellow" style="background:rgba(245,158,11,0.3)"></button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn-sec" id="noteCancel">Cancel</button>
+      <button class="btn-pri" id="noteSave">Save Note</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toasts" class="toast-wrap"></div>
+
+<!-- XP POP -->
+<div id="xpPop" class="xp-pop hidden"></div>
+
+<script src="app2.js"></script>
+</body>
+</html>
